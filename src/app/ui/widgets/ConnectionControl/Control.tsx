@@ -16,9 +16,10 @@ import { actions as workspaceActions } from '../../../flux/workspace';
 import { MachineAgent } from '../../../flux/workspace/MachineAgent';
 import usePrevious from '../../../lib/hooks/previous';
 import { in2mm, mm2in } from '../../../lib/units';
+import { SnapmakerRayMachine } from '../../../machines';
 import ControlPanel from './ControlPanel';
 import DisplayPanel from './DisplayPanel';
-import { DEFAULT_AXES, DISTANCE_MAX, DISTANCE_MIN, DISTANCE_STEP } from './constants';
+import { ANGLE_OPTIONS, DEFAULT_AXES, DISTANCE_MAX, DISTANCE_MIN, DISTANCE_STEP, getDistanceOptions } from './constants';
 
 const DEFAULT_SPEED_OPTIONS = [
     {
@@ -75,6 +76,20 @@ const Control: React.FC<ConnectionControlProps> = ({ widgetId, isNotInWorkspace,
 
     const { isConnected } = useSelector((state: RootState) => state.workspace);
     const { headType } = useSelector((state: RootState) => state.workspace);
+    const { activeMachine } = useSelector((state: RootState) => state.workspace);
+
+    // A position typed into the coordinate table must stay inside the Ray's
+    // work area, as the jog pad's absolute moves do (ControlPanel).
+    const gotoTravel = useMemo(() => {
+        if (!activeMachine || activeMachine.identifier !== SnapmakerRayMachine.identifier) {
+            return null;
+        }
+        const { size } = activeMachine.metadata;
+        return { x: size.x, y: size.y };
+    }, [activeMachine]);
+    // The Ray's GRBL runs G0 flat out per axis and ignores F, so typed
+    // positions move with G1 at the jog speed there, as the jog pad does.
+    const gotoFeedMove = !!activeMachine && activeMachine.identifier === SnapmakerRayMachine.identifier;
 
     const server: MachineAgent = useSelector((state: RootState) => state.workspace.server);
     const {
@@ -131,7 +146,9 @@ const Control: React.FC<ConnectionControlProps> = ({ widgetId, isNotInWorkspace,
             selectedAxis: '', // Defaults to empty
             selectedDistance: selectedDistance,
             customDistance: toUnits(METRIC_UNITS, customDistance),
-            selectedAngle: selectedAngle,
+            // Older versions saved custom angles as presets. Use the visible custom
+            // field whenever the stored selection is not an available preset.
+            selectedAngle: includes(ANGLE_OPTIONS, String(selectedAngle)) ? String(selectedAngle) : '',
             customAngle: customAngle,
 
 
@@ -191,17 +208,16 @@ const Control: React.FC<ConnectionControlProps> = ({ widgetId, isNotInWorkspace,
         },
 
         getJogDistance: () => {
-            const { units } = state;
-            if (selectedDistance) {
-                return Number(selectedDistance) || 0;
+            if (includes(getDistanceOptions(workPosition.isFourAxis), String(state.selectedDistance))) {
+                return Number(state.selectedDistance);
             }
-            return toUnits(units, customDistance);
+            return Number(state.customDistance) || 0;
         },
         getJogAngle: () => {
-            if (selectedAngle) {
-                return Number(selectedAngle) || 0;
+            if (includes(ANGLE_OPTIONS, String(state.selectedAngle))) {
+                return Number(state.selectedAngle);
             }
-            return Number(customAngle);
+            return Number(state.customAngle) || 0;
         },
 
         // actions
@@ -225,6 +241,7 @@ const Control: React.FC<ConnectionControlProps> = ({ widgetId, isNotInWorkspace,
             setState({ ...state, selectedAngle: angle });
         },
         changeCustomAngle: (_customAngle) => {
+            _customAngle = normalizeToRange(_customAngle, DISTANCE_MIN, DISTANCE_MAX);
             setState({ ...state, customAngle: _customAngle });
         },
 
@@ -285,11 +302,11 @@ const Control: React.FC<ConnectionControlProps> = ({ widgetId, isNotInWorkspace,
             setState({ ...state, customDistance: distance });
         },
         increaseCustomAngle: () => {
-            const angle = state.customAngle + 1;
+            const angle = Math.min(Number(state.customAngle) + DISTANCE_STEP, DISTANCE_MAX);
             setState({ ...state, customAngle: angle });
         },
         decreaseCustomAngle: () => {
-            const angle = state.customAngle - 1;
+            const angle = Math.max(Number(state.customAngle) - DISTANCE_STEP, DISTANCE_MIN);
             setState({ ...state, customAngle: angle });
         },
 
@@ -416,7 +433,8 @@ const Control: React.FC<ConnectionControlProps> = ({ widgetId, isNotInWorkspace,
                 speed: jogSpeed,
                 keypad: keypadJogging,
                 selectedDistance: state.selectedDistance, // '1', '0.1', '0.01', '0.001', or ''
-                selectedAngle: state.selectedAngle ? String(state.selectedAngle) : String(state.customAngle)
+                selectedAngle: state.selectedAngle,
+                customAngle: Number(state.customAngle) || 0
             }
         }));
 
@@ -442,6 +460,8 @@ const Control: React.FC<ConnectionControlProps> = ({ widgetId, isNotInWorkspace,
                     headType={headType}
                     executeGcode={actions.executeGcode}
                     state={state}
+                    travel={gotoTravel}
+                    feedMove={gotoFeedMove}
                 />
             )}
             {/* Comment this since Luban v4.0 and will be used in the future */}

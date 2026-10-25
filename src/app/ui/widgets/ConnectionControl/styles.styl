@@ -50,11 +50,43 @@
         padding: 0 .5rem;
         text-align: center;
     }
+
+    // A readout that turns into an input for a go-to position
+    .coordinate-editable {
+        cursor: text;
+        border-radius: 4px;
+
+        &:hover {
+            background-color: #F5F5F7;
+        }
+    }
+
+    .coordinate-input {
+        width: 120px;
+        font-size: 20px;
+        text-align: right;
+        padding: 0 4px;
+        border: 1px solid #1890FF;
+        border-radius: 4px;
+        outline: 0;
+    }
+
+    .coordinate-error {
+        font-size: 12px;
+        color: #FF4D4F;
+        padding: 0 .5rem .5rem;
+    }
 }
 
 // Control Panel
 .control-panel {
     .jog-pad {
+        .rotary-jog-row {
+            margin-top: 12px;
+            padding-top: 12px;
+            border-top: 1px solid #B9BCBF;
+        }
+
         .column-5 {
             flex: 0 0 auto;
         }
