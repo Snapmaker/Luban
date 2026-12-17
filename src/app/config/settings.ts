@@ -38,6 +38,7 @@ const settings = {
             'ru', // Russian
             'uk', // Ukrainian
             'zh-CN', // Simplified Chinese
+            'zh-tw', // Traditional Chinese
         ],
 
         // array of languages to preload
