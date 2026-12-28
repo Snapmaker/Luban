@@ -1,0 +1,50 @@
+{
+  "headType": "cnc",
+  "type": "vector",
+  "toolPathLength": 1,
+  "data": [
+    {
+      "headType": "cnc",
+      "type": "vector",
+      "sourceType": "svg",
+      "mode": "vector",
+      "uploadName": "circle.svg",
+      "toolpathFileName": "out.json",
+      "materials": {
+        "isRotate": false,
+        "diameter": 0
+      },
+      "transformation": {
+        "width": 30,
+        "height": 30,
+        "scaleX": 1,
+        "scaleY": 1,
+        "rotationZ": 0,
+        "positionX": 82.55,
+        "positionY": 87.55,
+        "positionZ": 0
+      },
+      "toolParams": {
+        "toolDiameter": 6.35,
+        "toolShaftDiameter": 6.35,
+        "toolAngle": 180
+      },
+      "gcodeConfig": {
+        "pathType": "pocket",
+        "targetDepth": 2,
+        "stepDown": 0.25,
+        "stepOver": 1.5,
+        "fillDensity": 0.6666666666666666,
+        "workSpeed": 600,
+        "jogSpeed": 1500,
+        "plungeSpeed": 100,
+        "safetyHeight": 2,
+        "stopHeight": 80,
+        "enableTab": false,
+        "tabHeight": -1,
+        "tabWidth": 2,
+        "tabSpace": 10
+      }
+    }
+  ]
+}

@@ -4,6 +4,7 @@ import { throttle } from 'lodash';
 import { generateRandomPathName } from '../../../../shared/lib/random-utils';
 import { SOURCE_TYPE_RASTER, TOOLPATH_TYPE_VECTOR } from '../../../constants';
 import slice from '../../../slicer/call-engine';
+import joinPocketContours from '../../../lib/ToolPathGenerator/joinPocketContours';
 import logger from '../../../lib/logger';
 import sendMessage from '../utils/sendMessage';
 
@@ -60,6 +61,23 @@ const generateLaserToolPathFromEngine = async (allTasks, onProgress) => {
                 sliceParams,
                 onProgress,
                 res => {
+                    try {
+                        for (const model of modelInfos) {
+                            const { gcodeConfig, materials, toolpathFileName } = model;
+                            if (model.headType === 'cnc' && model.type === TOOLPATH_TYPE_VECTOR
+                                && !materials.isRotate && gcodeConfig.pathType === 'pocket' && !gcodeConfig.enableTab) {
+                                const file = `${process.env.Tmpdir}/${toolpathFileName}`;
+                                const path = JSON.parse(fs.readFileSync(file, 'utf8'));
+                                const joined = joinPocketContours(path, gcodeConfig);
+                                if (joined !== path) {
+                                    fs.writeFileSync(file, JSON.stringify(joined));
+                                }
+                            }
+                        }
+                    } catch (error) {
+                        reject(error);
+                        return;
+                    }
                     resolve({
                         taskId,
                         filenames: res.filenames
